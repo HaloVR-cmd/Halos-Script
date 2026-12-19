@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ProjectHaloMaster.cs</title>
+<meta name="claude:search" content="The ProjectHaloMaster C# script for Project Halo, a Unity VR game configuration for Meta Quest 2, 3 and 3S. A plain page showing the source code with a copy button. Covers maps, game modes, cosmetics, Shiny Rocks, Christmas events and release testing.">
+<style>
+:root{--bg:#fff;--fg:#1b1f24;--card:#f3f5f8;--bd:#d0d7de;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1117;--fg:#e6edf3;--card:#161b22;--bd:#30363d}}
+:root[data-theme="dark"]{--bg:#0d1117;--fg:#e6edf3;--card:#161b22;--bd:#30363d}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--bd);position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg)}
+h1{font-size:16px;margin:0}
+button{background:var(--card);color:var(--fg);border:1px solid var(--bd);border-radius:8px;padding:8px 12px;font-size:14px}
+.w{overflow-x:auto}
+pre{margin:0;padding:14px;font:12.5px/1.45 ui-monospace,Menlo,Consolas,monospace;background:var(--card);tab-size:4}
+</style></head><body>
+<header><h1>ProjectHaloMaster.cs</h1><button id="c">Copy code</button></header>
+<div class="w"><pre id="o"></pre></div>
+<script type="text/plain" id="src">
+using UnityEngine;
+using System;
+using System.Collections.Generic;
+
+public class ProjectHaloMaster : MonoBehaviour
+{
+    // =====================================================
+    // PROJECT HALO
+    // COMPLETE VR GAME MASTER CONFIGURATION
+    // Unity / C# / Meta Quest 2, 3, 3S
+    // =====================================================
+
+    public static ProjectHaloMaster Instance;
+
+    public const string GAME_NAME = "PROJECT HALO";
+
+    public enum Map
+    {
+        Forest,
+        City,
+        IceMountain
+    }
+
+    public enum GameMode
+    {
+        Casual,
+        Infection,
+        Paintbrawl,
+        Hunt,
+        FreezeTag,
+        Guardian
+    }
+
+    public enum TurnMode
+    {
+        SmoothTurn,
+        SnapTurn
+    }
+
+    public enum CosmeticCategory
+    {
+        Hat,
+        Glasses,
+        Face,
+        Neck,
+        Back,
+        Body,
+        Holdable,
+        Christmas,
+        Angel,
+        Badge
+    }
+
+    public enum SurfaceType
+    {
+        Wood,
+        Grass,
+        Dirt,
+        Stone,
+        Metal,
+        Glass,
+        Ice,
+        Snow,
+        Leaves,
+        Bark,
+        Sand,
+        Water,
+        Concrete,
+        Brick,
+        Plastic,
+        Fabric
+    }
+
+    [Header("PLAYER")]
+    public Transform player;
+    public Transform head;
+    public Transform leftHand;
+    public Transform rightHand;
+
+    public Rigidbody playerBody;
+
+    public float maximumMovementSpeed = 7f;
+    public float handReach = 1.5f;
+
+    [Header("PLAYER COLOR")]
+    public Color playerColor = Color.white;
+    public bool firstJoinColorAssigned;
+
+    [Header("CURRENCY")]
+    public int shinyRocks = 1000;
+    public int hourlyReward = 100;
+    public float rewardInterval = 3600f;
+
+    [Header("CHRISTMAS")]
+    public bool christmasEnabled = true;
+    public bool christmasMusicEnabled = true;
+    public bool fallingSnowEnabled = true;
+
+    [Header("TURNING")]
+    public TurnMode turnMode = TurnMode.SmoothTurn;
+    public float smoothTurnSpeed = 90f;
+    public float snapTurnAngle = 45f;
+
+    [Header("MULTIPLAYER")]
+    public bool publicLobbiesEnabled = true;
+    public bool privateLobbiesEnabled = true;
+    public bool proximityVoiceEnabled = true;
+    public bool playerCollisionEnabled = true;
+
+    [Header("GAMEPLAY")]
+    public GameMode currentGameMode = GameMode.Casual;
+    public Map currentMap = Map.Forest;
+
+    [Header("QUALITY")]
+    public bool questOptimizationEnabled = true;
+    public bool testingRequired = true;
+
+    private float rewardTimer;
+
+    // =====================================================
+    // MAP CONFIGURATION
+    // EXACTLY THREE MAIN MAPS
+    // =====================================================
+
+    [Serializable]
+    public class MapConfiguration
+    {
+        public string mapName;
+        public bool christmasDecorations = true;
+        public bool fallingSnow = true;
+        public bool invisibleBoundaries = true;
+        public bool leaderboard = true;
+        public bool surfaceSounds = true;
+        public bool nightCycle = true;
+        public bool musicToggle = true;
+    }
+
+    public MapConfiguration forest = new MapConfiguration
+    {
+        mapName = "Forest"
+    };
+
+    public MapConfiguration city = new MapConfiguration
+    {
+        mapName = "City"
+    };
+
+    public MapConfiguration iceMountain = new MapConfiguration
+    {
+        mapName = "Ice Mountain"
+    };
+
+    // FOREST REQUIREMENTS:
+    // Massive climbable trees
+    // Large treehouse and platforms
+    // Physical slide
+    // Central gazebo
+    // Smaller trees
+    // Branches and vines
+    // Hidden caves and secrets
+    // Wooden bridges
+    // Rocks, bushes, flowers, grass
+    // Pond and collectibles
+    // Tag areas
+    // Giant climbable Christmas tree
+    // Christmas village and cozy cabins
+    // Glowing windows
+    // Frozen slippery pond
+
+    // CITY REQUIREMENTS:
+    // Tall climbable buildings
+    // Rooftops and platforms
+    // Tunnels and alleys
+    // Climbing routes
+    // Cosmetics shop
+    // Separate premium BUNDLES room
+    // Hidden Santa's Workshop
+    // Christmas streets and rooftops
+
+    // ICE MOUNTAIN REQUIREMENTS:
+    // Large snowy mountains
+    // Slippery ice
+    // Ice caves
+    // Climbable snowy cliffs
+    // Platforms and exploration routes
+    // Christmas lights and decorated trees
+    // Wreaths, garlands and presents
+    // Decorated cave entrances
+    // Northern lights at night
+
+    // No Volcano or Space Station maps.
+
+    // =====================================================
+    // STUMP LOBBY
+    // =====================================================
+
+    [Serializable]
+    public class StumpConfiguration
+    {
+        public bool enabled = true;
+        public bool christmasTree = true;
+        public bool ornaments = true;
+        public bool lights = true;
+        public bool star = true;
+        public bool presents = true;
+        public bool garlands = true;
+        public bool wreaths = true;
+        public bool stockings = true;
+        public bool candyCanes = true;
+        public bool snowflakes = true;
+        public bool cozyLighting = true;
+        public bool originalChristmasMusic = true;
+        public bool spawnBlanket = true;
+    }
+
+    public StumpConfiguration stump = new StumpConfiguration();
+
+    // Every join spawns inside Stump on a small
+    // red, green and white Christmas blanket.
+    //
+    // Include:
+    // PROJECT HALO sign
+    // Wardrobe
+    // Mirror
+    // ATM
+    // Game Modes Selector
+    // Interactive computer
+    //
+    // Prevent spawn overlap and unsafe positioning.
+    // Decorations cannot block gameplay or climbing.
+
+    // =====================================================
+    // COMPUTER SETTINGS
+    // =====================================================
+
+    [Serializable]
+    public class PlayerSettings
+    {
+        public string displayName = "Player";
+        public Color bodyColor = Color.white;
+        public TurnMode turning = TurnMode.SmoothTurn;
+        public float smoothSpeed = 90f;
+        public float snapAngle = 45f;
+        public bool christmasMusic = true;
+        public bool microphoneEnabled = true;
+        public float voiceVolume = 1f;
+    }
+
+    public PlayerSettings settings = new PlayerSettings();
+
+    // Computer features:
+    // Change and save display name.
+    // Name filtering and reasonable length limits.
+    // Public lobby browser.
+    // Private room creation.
+    // Room code generation and joining.
+    // Full-room and disconnect handling.
+    // Smooth Turn and adjustable speed.
+    // Snap Turn and adjustable angle.
+    // Change and save body color.
+    // All settings must persist between sessions.
+
+    // =====================================================
+    // GAME MODES
+    // =====================================================
+
+    [Serializable]
+    public class GameModeConfiguration
+    {
+        public string modeName;
+        public string description;
+        public bool enabled = true;
+        public bool multiplayer = true;
+        public bool publicRooms = true;
+        public bool privateRooms = true;
+    }
+
+    public List<GameModeConfiguration> gameModes =
+        new List<GameModeConfiguration>
+    {
+        new GameModeConfiguration
+        {
+            modeName = "Casual",
+            description = "Explore and hang out without tagging."
+        },
+        new GameModeConfiguration
+        {
+            modeName = "Infection",
+            description = "Tagged players become infected."
+        },
+        new GameModeConfiguration
+        {
+            modeName = "Paintbrawl",
+            description = "Team-based paint gameplay."
+        },
+        new GameModeConfiguration
+        {
+            modeName = "Hunt",
+            description = "Players receive assigned targets."
+        },
+        new GameModeConfiguration
+        {
+            modeName = "Freeze Tag",
+            description = "Teammates rescue frozen players."
+        },
+        new GameModeConfiguration
+        {
+            modeName = "Guardian",
+            description = "Protect teammates and complete objectives."
+        }
+    };
+
+    // These modes require actual networked rules,
+    // win conditions, scoring and synchronization.
+
+    // =====================================================
+    // CHRISTMAS EVENTS
+    // =====================================================
+
+    [Serializable]
+    public class ChristmasEventConfiguration
+    {
+        public bool dailyGifts = true;
+        public bool hiddenCandyCanes = true;
+        public bool secretPresents = true;
+        public bool countdown = true;
+        public bool extraSnowNightEvents = true;
+        public bool snowballMode = true;
+        public bool forestChristmasTree = true;
+        public bool forestChristmasVillage = true;
+        public bool citySantaWorkshop = true;
+        public bool synchronizedTreeLighting = true;
+        public bool fireworks = true;
+    }
+
+    public ChristmasEventConfiguration christmasEvents =
+        new ChristmasEventConfiguration();
+
+    // Tree lighting event:
+    // Players gather at the Forest Christmas tree.
+    // Required participant count activates the event.
+    // Synchronize lights, effects, fireworks and music.
+
+    // =====================================================
+    // COSMETICS
+    // =====================================================
+
+    [Serializable]
+    public class Cosmetic
+    {
+        public string cosmeticName;
+        public CosmeticCategory category;
+        public int shinyRockPrice;
+        public bool free;
+        public bool owned;
+        public bool equipped;
+        public bool visibleToOthers = true;
+    }
+
+    public List<Cosmetic> cosmetics = new List<Cosmetic>
+    {
+        new Cosmetic
+        {
+            cosmeticName = "Angel Halo",
+            category = CosmeticCategory.Angel,
+            shinyRockPrice = 0,
+            free = true
+        },
+        new Cosmetic
+        {
+            cosmeticName = "OG Badge",
+            category = CosmeticCategory.Badge,
+            shinyRockPrice = 0,
+            free = true
+        },
+        new Cosmetic
+        {
+            cosmeticName = "Gingerbread Man",
+            category = CosmeticCategory.Holdable,
+            shinyRockPrice = 300
+        }
+    };
+
+    // Cosmetics must be actual 3D models.
+    // Include hats, glasses, face, neck, back,
+    // body, holdables and Christmas cosmetics.
+    //
+    // Support grabbing, releasing, previewing,
+    // equipping, unequipping and saving ownership.
+    //
+    // Gingerbread Man must follow either hand.
+    //
+    // Angel Halo must float above the head.
+    // Gold and soft white glow.
+    // Exactly ZERO Shiny Rocks.
+    //
+    // OG Badge must display "OG".
+    // Attach to chest or upper body.
+    // Exactly ZERO Shiny Rocks.
+    //
+    // Both free cosmetics are permanently owned
+    // after claiming and appear in the Stump wardrobe.
+
+    // =====================================================
+    // PREMIUM BUNDLES
+    // =====================================================
+
+    [Serializable]
+    public class PremiumBundle
+    {
+        public string bundleName;
+        public float priceUSD;
+        public List<string> includedItems;
+        public bool purchaseVerified;
+        public bool permanentlyOwned;
+    }
+
+    public List<PremiumBundle> bundles =
+        new List<PremiumBundle>
+    {
+        new PremiumBundle
+        {
+            bundleName = "Wings Of Snow",
+            priceUSD = 10f,
+            includedItems = new List<string>
+            {
+                "Angel Wings",
+                "Angel Halo"
+            }
+        },
+        new PremiumBundle
+        {
+            bundleName = "Christmas Festive Bundle",
+            priceUSD = 10f,
+            includedItems = new List<string>
+            {
+                "Santa Hat",
+                "Festive Sweater",
+                "Candy Cane",
+                "Christmas Back Accessory",
+                "Additional Holiday Cosmetics"
+            }
+        }
+    };
+
+    // Separate City room labeled BUNDLES.
+    // Wings are stationary decorative accessories.
+    // No flight, movement advantage or flapping.
+    //
+    // Use official Meta checkout.
+    // Verify successful purchases before granting.
+    // Canceled or failed purchases grant nothing.
+    // Prevent duplicate charges.
+    // Support restoration and refund handling.
+    // Never store card details.
+    // Respect applicable account permissions
+    // and parent/guardian approval.
+    //
+    // Immediately deliver all purchased items
+    // to the Stump wardrobe after verification.
+    // Every item must be individually equippable.
+    // Ownership must persist across reconnects
+    // and headset changes.
+
+    // =====================================================
+    // CITY SHOP
+    // =====================================================
+
+    // City is the only cosmetics purchase location.
+    // Show 3D display, name, description and price.
+    // Purchase button directly below each display.
+    //
+    // Verify balance.
+    // Confirm price.
+    // Deduct exact amount.
+    // Grant item.
+    // Save ownership and balance.
+    // Show confirmation.
+    //
+    // Insufficient funds grant nothing.
+    // Prevent duplicate purchases.
+    // Stump wardrobe only equips and unequips.
+
+    // =====================================================
+    // SHINY ROCKS
+    // =====================================================
+
+    void Update()
+    {
+        rewardTimer += Time.deltaTime;
+
+        if (rewardTimer >= rewardInterval)
+        {
+            rewardTimer = 0f;
+            AwardShinyRocks();
+        }
+    }
+
+    public void AwardShinyRocks()
+    {
+        shinyRocks += hourlyReward;
+        Debug.Log("100 Shiny Rocks awarded.");
+    }
+
+    public void PurchaseWithShinyRocks(int price)
+    {
+        if (price < 0 || shinyRocks < price)
+        {
+            Debug.Log("Insufficient Shiny Rocks.");
+            return;
+        }
+
+        shinyRocks -= price;
+    }
+
+    // New players: exactly 1,000 Shiny Rocks.
+    // Every hour of active play: 100 Shiny Rocks.
+    // ATM displays balance.
+    // Regular cosmetics: more than 100.
+    // Cheapest approximately 300.
+    // Maximum regular cosmetic price: 5,000.
+    //
+    // Production implementation must use
+    // server-authoritative balances and timers.
+    // Do not reward inactive or duplicate sessions.
+
+    // =====================================================
+    // SURFACE AUDIO
+    // =====================================================
+
+    [Serializable]
+    public class SurfaceSound
+    {
+        public SurfaceType surface;
+        public AudioClip[] soundVariations;
+        public float volume = 1f;
+        public bool spatialAudio = true;
+    }
+
+    public List<SurfaceSound> surfaceSounds =
+        new List<SurfaceSound>();
+
+    // Wood: tap/knock.
+    // Grass: rustle.
+    // Dirt: soft impact.
+    // Stone: solid tap.
+    // Metal: clank.
+    // Glass: light tap.
+    // Ice: crisp contact.
+    // Snow: crunch.
+    // Leaves: rustle.
+    // Bark: scrape/tap.
+    // Sand: soft impact.
+    // Water: splash.
+    // Concrete: hard tap.
+    // Brick: solid impact.
+    // Plastic: light tap.
+    // Fabric: soft rub.
+    //
+    // Sounds must respond to contact force,
+    // use 3D spatial audio and have variations.
+    // Nearby players hear the correct sounds.
+    // Prevent repeated contact audio spam.
+    // Every touchable material needs a sound.
+
+    // =====================================================
+    // MULTIPLAYER AND VOICE CHAT
+    // =====================================================
+
+    // Implement:
+    // Public and private lobbies.
+    // Room codes.
+    // Player collision.
+    // Movement synchronization.
+    // Cosmetic synchronization.
+    // Holdable synchronization.
+    // Name and color synchronization.
+    // Disconnect and reconnect handling.
+    //
+    // Proximity voice chat:
+    // Meta Quest microphone integration.
+    // Same-lobby communication.
+    // Distance-based volume.
+    // No sound outside configured range.
+    // 3D directional audio.
+    // Self-mute and unmute.
+    // Microphone indicator.
+    // Adjustable voice volume.
+    // Low-latency audio.
+    // Permission-denied handling.
+    //
+    // Mute:
+    // Player-list selection.
+    // Mute and unmute buttons.
+    // Muting affects only the local listener.
+    // Muted player is inaudible at any distance.
+    // Do not notify the muted player.
+    //
+    // Report:
+    // Harassment.
+    // Inappropriate behavior.
+    // Offensive name.
+    // Cheating.
+    // Other.
+    // Optional explanation.
+    // Secure submission and confirmation.
+    // Prevent spam and duplicate reports.
+    // Protect reporter identity.
+    // Human moderation review.
+    // No automatic punishment from an
+    // unverified report.
+
+    // =====================================================
+    // LEADERBOARDS
+    // =====================================================
+
+    // Separate physical leaderboard in:
+    // Forest, City and Ice Mountain.
+    //
+    // Medium-sized and readable in VR.
+    // Names, ranks, scores and statistics.
+    // Playtime, collectibles and mode wins.
+    // Accurate synchronized updates.
+    // Tie handling.
+    // No private account information.
+    // No blocking climbing routes.
+    // Quest optimized.
+
+    // =====================================================
+    // ADDITIONAL FEATURES
+    // =====================================================
+
+    // Full-body mirror room.
+    // Day/night cycle.
+    // Wave, dance, clap and celebrate emotes.
+    // Forest campfire hangout.
+    // Daily challenges.
+    // Achievement badges.
+    // Friends system.
+    // Private lobby customization.
+    // Movement tutorial.
+    // Spectator mode after elimination.
+    // Cosmetic previews.
+    // Seasonal update support.
+    // Secret rooms and hidden clues.
+    // Moderation tools.
+
+    // =====================================================
+    // LOADING SCREEN AND ORIGINAL MUSIC
+    // =====================================================
+
+    // PROJECT HALO logo.
+    // Animated 3D gorilla.
+    // Loading percentage and progress bar.
+    // Rotating gameplay tips.
+    // Animated background.
+    // Christmas decorations and snow.
+    // Smooth transition into Stump.
+    //
+    // Original PROJECT HALO Christmas song.
+    // New melody and original lyrics if vocals.
+    // Bells, warm piano, soft strings,
+    // festive percussion.
+    // Cozy magical Christmas atmosphere.
+    // Seamless looping and fade-out.
+    // Volume setting.
+    //
+    // Never copy, sample, remix or imitate
+    // existing Christmas songs.
+
+    // =====================================================
+    // MAP BOUNDARIES
+    // =====================================================
+
+    // Invisible barriers around all maps.
+    // Prevent climbing beyond boundaries.
+    // Prevent squeezing through gaps.
+    // Prevent access to unfinished areas.
+    // Safe recovery when outside boundaries.
+    // Preserve legitimate climbing.
+
+    // =====================================================
+    // OVERALL GAME QUALITY
+    // =====================================================
+
+    // Highest priority:
+    // Fun, polished, immersive gameplay.
+    //
+    // Responsive hand locomotion.
+    // Natural climbing, jumping and swinging.
+    // Interesting exploration routes.
+    // Enjoyable functional game modes.
+    // Natural multiplayer interactions.
+    // Secrets, collectibles and challenges.
+    // Fair progression and saved rewards.
+    // No pay-to-win cosmetics.
+    // Clean, readable VR menus.
+    // Balanced music, effects and voice chat.
+    //
+    // Optimize for Quest 2, Quest 3 and Quest 3S.
+
+    // =====================================================
+    // UNITY INITIALIZATION
+    // =====================================================
+
+    void Awake()
+    {
+        if (Instance != null && Instance != this)
+        {
+            Destroy(gameObject);
+            return;
+        }
+
+        Instance = this;
+        DontDestroyOnLoad(gameObject);
+    }
+
+    public void SetMap(Map map)
+    {
+        currentMap = map;
+        Debug.Log("Requested map: " + map);
+    }
+
+    public void SetGameMode(GameMode mode)
+    {
+        currentGameMode = mode;
+        Debug.Log("Requested mode: " + mode);
+    }
+
+    public void SetChristmasMusic(bool enabled)
+    {
+        christmasMusicEnabled = enabled;
+        settings.christmasMusic = enabled;
+
+        // Connect this setting to the local
+        // music system, not sound effects or voice.
+    }
+
+    public void SetBodyColor(Color color)
+    {
+        playerColor = color;
+        settings.bodyColor = color;
+
+        // Connect to the player material and
+        // multiplayer appearance synchronization.
+    }
+
+    public void SetTurnMode(TurnMode mode)
+    {
+        turnMode = mode;
+        settings.turning = mode;
+    }
+
+    // =====================================================
+    // REQUIRED RELEASE TESTING
+    // =====================================================
+
+    // Test all three maps and Stump.
+    // Test all Quest headsets.
+    // Test movement, climbing and collisions.
+    // Test joining, leaving and reconnecting.
+    // Test respawning and spawn blanket.
+    // Test computer and every menu button.
+    // Test all six game modes.
+    // Test colors and saved names.
+    // Test cosmetics and holdables.
+    // Test Shiny Rocks and hourly rewards.
+    // Test Meta checkout and purchase restoration.
+    // Test immediate bundle delivery.
+    // Test voice distance and direction.
+    // Test microphone permissions.
+    // Test mute and report.
+    // Test leaderboards.
+    // Test Christmas music in every location.
+    // Test Christmas events and decorations.
+    // Test surface sounds.
+    // Test performance and loading.
+    //
+    // Fix discovered bugs and retest.
+    // Target ZERO KNOWN BUGS at release.
+}
+</script>
+<script>
+var t=document.getElementById("src").textContent.replace(/^\n/,"");
+document.getElementById("o").textContent=t;
+document.getElementById("c").onclick=function(){var b=this;
+ function ok(){b.textContent="Copied";setTimeout(function(){b.textContent="Copy code"},1500)}
+ try{navigator.clipboard.writeText(t).then(ok,function(){sel()})}catch(e){sel()}
+ function sel(){var r=document.createRange();r.selectNodeContents(document.getElementById("o"));var s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent="Selected"}
+};
+</script></body></html>
